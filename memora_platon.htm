@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Memorama de Platón</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(circle, #0f2027, #203a43, #000);
+    font-family: Arial, sans-serif;
+    color: white;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+h1 {
+    margin: 20px 0 10px;
+    color: #f4c430;
+}
+
+#stats {
+    margin-bottom: 10px;
+}
+
+#timer {
+    font-size: 18px;
+    margin-bottom: 15px;
+    color: #f4c430;
+}
+
+#game {
+    display: grid;
+    grid-template-columns: repeat(4, 110px);
+    gap: 15px;
+}
+
+.card {
+    width: 110px;
+    height: 110px;
+    perspective: 1000px;
+    cursor: pointer;
+}
+
+.inner {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    transition: transform 0.6s;
+    transform-style: preserve-3d;
+}
+
+.card.flip .inner {
+    transform: rotateY(180deg);
+}
+
+.front, .back {
+    position: absolute;
+    inset: 0;
+    border-radius: 15px;
+    backface-visibility: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 8px;
+    font-size: 16px;
+}
+
+.front {
+    background: #f4c430;
+    color: black;
+    font-weight: bold;
+}
+
+.back {
+    background: #1e1e1e;
+    transform: rotateY(180deg);
+}
+
+#message {
+    margin-top: 20px;
+    font-size: 28px;
+    font-weight: bold;
+    color: #f4c430;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🧠 Memorama de Platón</h1>
+
+<div id="stats">Intentos: <span id="moves">0</span></div>
+<div id="timer">⏱️ Tiempo: <span id="time">60</span>s</div>
+
+<div id="game"></div>
+
+<div id="message"></div>
+
+<script>
+const cardsData = [
+    "🕳️ Caverna", "🕳️ Caverna",
+    "☀️ Verdad", "☀️ Verdad",
+    "👁️ Apariencia", "👁️ Apariencia",
+    "📘 Conocimiento", "📘 Conocimiento",
+    "🧠 Razón", "🧠 Razón",
+    "🗣️ Opinión", "🗣️ Opinión"
+];
+
+let firstCard = null;
+let secondCard = null;
+let lock = false;
+let moves = 0;
+let matchedPairs = 0;
+let timeLeft = 60;
+let gameOver = false;
+
+const game = document.getElementById("game");
+const movesSpan = document.getElementById("moves");
+const timeSpan = document.getElementById("time");
+const message = document.getElementById("message");
+
+// Mezclar cartas
+cardsData.sort(() => Math.random() - 0.5);
+
+// Crear cartas
+cardsData.forEach(text => {
+    const card = document.createElement("div");
+    card.className = "card";
+
+    card.innerHTML = `
+        <div class="inner">
+            <div class="front">Platón</div>
+            <div class="back">${text}</div>
+        </div>
+    `;
+
+    card.addEventListener("click", () => flip(card));
+    game.appendChild(card);
+});
+
+// ⏱️ Temporizador
+const timer = setInterval(() => {
+    if (gameOver) return;
+
+    timeLeft--;
+    timeSpan.textContent = timeLeft;
+
+    if (timeLeft <= 0) {
+        clearInterval(timer);
+        endGame(false);
+    }
+}, 1000);
+
+function flip(card) {
+    if (lock || gameOver || card === firstCard || card.classList.contains("matched")) return;
+
+    card.classList.add("flip");
+
+    if (!firstCard) {
+        firstCard = card;
+        return;
+    }
+
+    secondCard = card;
+    lock = true;
+    moves++;
+    movesSpan.textContent = moves;
+
+    const a = firstCard.querySelector(".back").textContent;
+    const b = secondCard.querySelector(".back").textContent;
+
+    if (a === b) {
+        firstCard.classList.add("matched");
+        secondCard.classList.add("matched");
+        matchedPairs++;
+
+        reset();
+
+        if (matchedPairs === cardsData.length / 2) {
+            clearInterval(timer);
+            endGame(true);
+        }
+    } else {
+        setTimeout(() => {
+            firstCard.classList.remove("flip");
+            secondCard.classList.remove("flip");
+            reset();
+        }, 900);
+    }
+}
+
+function reset() {
+    firstCard = null;
+    secondCard = null;
+    lock = false;
+}
+
+function endGame(win) {
+    gameOver = true;
+    message.textContent = win ? "🏆 WINNER: Alcanzaste la verdad" : "💀 GAME OVER: Te quedaste en las sombras";
+}
+</script>
+
+</body>
+</html>
